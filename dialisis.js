@@ -25,15 +25,40 @@ function dialisisColor(guide,values,a){
  const rgb=rule.colors.slice(i,i+2).map(s=>[1,3,5].map(n=>parseInt(s.slice(n,n+2),16)));
  return 'rgb('+rgb[0].map((v,j)=>Math.round(v+(rgb[1][j]-v)*p)).join(',')+')';
 }
+/* Presentación compacta: conserva identificadores y valores; omite separadores vacíos. */
+const DIALISIS_LAYOUTS=[
+ {widths:[40,12,12,15,11,10],min:810},
+ {widths:[25,11,8,8,8,10,12,10,8],min:1080},
+ {widths:[25,10,8,12,5,10,12,9,9],min:920},
+ {widths:[58,11,12,10,9],min:810},
+ {widths:[45,18,13,12,12],min:740},
+ {widths:[34,7,7,6,6,10,12,10,8],min:920}
+];
+function dialisisVisibleRows(guide,overrides){
+ const keep=guide.rows.map(row=>row.some(c=>c.e||c.f||String(c.v??'').trim()||Object.hasOwn(overrides,c.a)));
+ const result=guide.rows.map(()=>[]);
+ const column=a=>{let n=0;for(const x of a.match(/^[A-Z]+/)[0])n=n*26+x.charCodeAt(0)-64;return n};
+ guide.rows.forEach((row,i)=>row.forEach(c=>{
+   const col=column(c.a),limit=DIALISIS_LAYOUTS[dialisisArea].widths.length;
+   if(col>limit)return;
+   const retained=[];for(let j=i;j<Math.min(i+c.span[0],keep.length);j++)if(keep[j])retained.push(j);
+   if(!retained.length)return;
+   result[retained[0]].push({...c,span:[retained.length,Math.min(c.span[1],limit-col+1)]});
+ }));
+ return result.filter((_,i)=>keep[i]).map(row=>row.sort((a,b)=>column(a.a)-column(b.a)));
+}
 function renderDialisis(){
  const el=document.getElementById('dialisisContent');if(!el)return;
  const guide=DIALISIS_GUIAS[dialisisArea],overrides=dialisisValues(),values=dialisisCalculate(guide,overrides);
- document.getElementById('dialisisAreas').innerHTML=DIALISIS_GUIAS.map((g,i)=>'<button class="'+(i===dialisisArea?'':'secondary')+'" onclick="dialisisArea='+i+';renderDialisis()">'+esc(g.name)+'</button>').join('');
+ document.getElementById('dialisisAreas').innerHTML=DIALISIS_GUIAS.map((g,i)=>'<button aria-pressed="'+(i===dialisisArea)+'" class="'+(i===dialisisArea?'':'secondary')+'" onclick="dialisisArea='+i+';renderDialisis()">'+esc(g.name)+'</button>').join('');
  const notes=['Matriz con fórmulas originales.','Columnas de riesgo originales, sin fórmulas automáticas.','Matriz con fórmulas originales. Los totales sin fórmula mantienen carga manual.','Matriz con fórmulas originales; los valores fijos se conservan.','Guía de verificación original, sin matriz de riesgo.','Matriz con impactos originales; las columnas sin fórmula se completan manualmente.'];
- el.innerHTML='<h2>'+esc(guide.name)+'</h2><p>'+notes[dialisisArea]+'</p><div class="dial-scroll"><table class="dial-table"><tbody>'+guide.rows.map(row=>'<tr>'+row.map(c=>{
+ const layout=DIALISIS_LAYOUTS[dialisisArea],rows=dialisisVisibleRows(guide,overrides);
+ el.innerHTML='<h2>'+esc(guide.name)+'</h2><p>'+notes[dialisisArea]+'</p><div class="dial-scroll"><table class="dial-table dial-compact" style="--dial-min:'+layout.min+'px"><colgroup>'+layout.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><tbody>'+rows.map(row=>'<tr>'+row.map(c=>{
  const v=values[c.a],color=dialisisColor(guide,values,c.a)||c.bg||'',style=(color?'background:'+color+';':'')+(c.fg?'color:'+c.fg+';':'')+(c.b?'font-weight:bold;':'');
  let content=c.e?'<input aria-label="'+esc(guide.name+' '+c.a)+'" data-dial-cell="'+c.a+'" value="'+esc(v)+'">':'<span '+(c.f?'data-dial-result="'+c.a+'" title="'+esc(c.v)+'"':'')+'>'+esc(v)+'</span>';
- return '<td data-dial-td="'+c.a+'" rowspan="'+c.span[0]+'" colspan="'+c.span[1]+'" style="'+style+'">'+content+'</td>';
+ if(dialisisArea===2&&c.a==='A16'&&values.J16)content+='<div class="dial-source-note">'+esc(values.J16)+'</div>';
+ const isRisk=/^(Puntaje|Criticidad|Impacto|R|ALTO|MEDIO|BAJO|SI|NO)$/i.test(String(v).trim());
+ return '<td class="'+(isRisk?'dial-short':'')+'" data-dial-td="'+c.a+'" rowspan="'+c.span[0]+'" colspan="'+c.span[1]+'" style="'+style+'">'+content+'</td>';
  }).join('')+'</tr>').join('')+'</tbody></table></div>';
  el.querySelectorAll('[data-dial-cell]').forEach(input=>input.addEventListener('change',()=>{
  const raw=input.value.trim();overrides[input.dataset.dialCell]=raw!==''&&Number.isFinite(Number(raw))?Number(raw):raw;save();

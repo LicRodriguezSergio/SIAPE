@@ -153,3 +153,14 @@ body:not(.locked) main,body:not(.locked) header{animation:siapeEnter .5s ease bo
 .integral-conclusion-editor{border-top:1px solid #e1e6ea;padding:14px 0}.integral-conclusion-editor:first-child{border-top:0}.integral-conclusion-editor textarea{width:100%;min-height:120px;margin:8px 0}.integral-area-block{break-inside:auto}.integral-area-block h2{margin-top:0}.integral-deviation{border-left:4px solid #7f1d1d;padding:8px 12px;margin:10px 0;background:#fafafa;break-inside:avoid}.integral-deviation h4{margin:0 0 6px}.integral-area-conclusion{line-height:1.45;max-width:100%}@media print{#integralConclusionEditors{display:none!important}.integral-area-conclusion{font-size:10.5pt;line-height:1.35}.integral-deviation{background:#fff}}
 
 .dial-scroll{overflow-x:auto;max-width:100%}.dial-table{border-collapse:collapse;width:100%;min-width:720px;font-size:.9rem}.dial-table td{border:1px solid #aebdca;padding:8px;vertical-align:middle;white-space:pre-wrap;overflow-wrap:anywhere}.dial-table td:first-child{min-width:260px}.dial-table td input{width:100%;min-width:54px;padding:5px}.dial-table td:empty{padding:2px}
+
+/* Diálisis: tabla estable y compacta para las seis guías. */
+.dial-table.dial-compact{table-layout:fixed;width:100%;min-width:var(--dial-min);font-size:14px;line-height:1.35}
+.dial-compact td,.dial-compact td:first-child{min-width:0;padding:7px;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;vertical-align:middle}
+.dial-compact td.dial-short{white-space:nowrap;overflow-wrap:normal;word-break:normal}
+.dial-compact td input{box-sizing:border-box;min-width:0;max-width:100%;width:100%;padding:5px;font:inherit}
+.dial-compact td:empty{padding:0}
+.dial-scroll{min-width:0;width:100%;overflow-x:auto}
+.dial-source-note{font-size:12px;font-weight:600;margin-top:6px;color:#304d60}
+#dialisisContent{min-width:0}
+#dialisisAreas button[aria-pressed="true"]{background:#123d5a;color:#fff;border:1px solid #123d5a;border-radius:8px;padding:11px 16px;font-weight:600}
