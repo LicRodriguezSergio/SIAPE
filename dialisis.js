@@ -52,18 +52,20 @@ function renderDialisis(){
  const guide=DIALISIS_GUIAS[dialisisArea],overrides=dialisisValues(),values=dialisisCalculate(guide,overrides);
  document.getElementById('dialisisAreas').innerHTML=DIALISIS_GUIAS.map((g,i)=>'<button aria-pressed="'+(i===dialisisArea)+'" class="'+(i===dialisisArea?'':'secondary')+'" onclick="dialisisArea='+i+';renderDialisis()">'+esc(g.name)+'</button>').join('');
  const notes=['Matriz con fórmulas originales.','Columnas de riesgo originales, sin fórmulas automáticas.','Matriz con fórmulas originales. Los totales sin fórmula mantienen carga manual.','Matriz con fórmulas originales; los valores fijos se conservan.','Guía de verificación original, sin matriz de riesgo.','Matriz con impactos originales; las columnas sin fórmula se completan manualmente.'];
- const layout=DIALISIS_LAYOUTS[dialisisArea],rows=dialisisVisibleRows(guide,overrides);
+ const layout=DIALISIS_LAYOUTS[dialisisArea],rows=dialisisVisibleRows(guide,overrides),catalog=typeof diCatalog==="function"?diCatalog():[];
  el.innerHTML='<h2>'+esc(guide.name)+'</h2><p>'+notes[dialisisArea]+'</p><div class="dial-scroll"><table class="dial-table dial-compact" style="--dial-min:'+layout.min+'px"><colgroup>'+layout.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><tbody>'+rows.map(row=>'<tr>'+row.map(c=>{
  const v=values[c.a],color=dialisisColor(guide,values,c.a)||c.bg||'',style=(color?'background:'+color+';':'')+(c.fg?'color:'+c.fg+';':'')+(c.b?'font-weight:bold;':'');
  let content=c.e?'<input aria-label="'+esc(guide.name+' '+c.a)+'" data-dial-cell="'+c.a+'" value="'+esc(v)+'">':'<span '+(c.f?'data-dial-result="'+c.a+'" title="'+esc(c.v)+'"':'')+'>'+esc(v)+'</span>';
+ if(typeof diInlineHTML==='function')content+=diInlineHTML(dialisisArea,c,catalog);
  if(dialisisArea===2&&c.a==='A16'&&values.J16)content+='<div class="dial-source-note">'+esc(values.J16)+'</div>';
  const isRisk=/^(Puntaje|Criticidad|Impacto|R|ALTO|MEDIO|BAJO|SI|NO)$/i.test(String(v).trim());
  return '<td class="'+(isRisk?'dial-short':'')+'" data-dial-td="'+c.a+'" rowspan="'+c.span[0]+'" colspan="'+c.span[1]+'" style="'+style+'">'+content+'</td>';
  }).join('')+'</tr>').join('')+'</tbody></table></div>';
  el.querySelectorAll('[data-dial-cell]').forEach(input=>input.addEventListener('change',()=>{
  const raw=input.value.trim();overrides[input.dataset.dialCell]=raw!==''&&Number.isFinite(Number(raw))?Number(raw):raw;save();
- const updated=dialisisCalculate(guide,overrides);
+ const updated=dialisisCalculate(guide,overrides);if(typeof diUpdateCounter==="function")diUpdateCounter();
  el.querySelectorAll('[data-dial-result]').forEach(n=>n.textContent=updated[n.dataset.dialResult]);
  el.querySelectorAll('[data-dial-td]').forEach(td=>{const color=dialisisColor(guide,updated,td.dataset.dialTd);if(color)td.style.background=color;});
  }));
+ if(typeof diUpdateCounter==="function")diUpdateCounter();
 }
