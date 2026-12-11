@@ -1050,7 +1050,7 @@ function renderPageOnDemand(id){
 }
 function refreshVisiblePage(){const id=document.querySelector('.page.active')?.id||'startPage';renderPageOnDemand(id);}
 function showPage(id,btn){const page=$("#"+id);if(!page){alert("No se pudo abrir la pantalla solicitada: "+id);return} $$(".page").forEach(x=>x.classList.remove("active"));page.classList.add("active");$$(".navbtn").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");renderPageOnDemand(id);if(typeof iiSharedNavigation==="function")iiSharedNavigation(id,btn);if(id==="aiPage")updateAIConnection();window.scrollTo({top:0,left:0,behavior:"auto"})}
-function openRHCalculator(){try{const btn=document.getElementById('auditNav');showPage("rrhhPage",btn||null);setTimeout(()=>{const first=document.querySelector("#rrhhPage [data-rh]");if(first)first.focus({preventScroll:true});window.scrollTo(0,0)},0)}catch(e){console.error(e);alert("No se pudo abrir la calculadora de Recursos Humanos. Detalle: "+e.message)}}
+function openRHCalculator(){try{const btn=document.getElementById('iiNav');showPage("rrhhPage",btn||null);setTimeout(()=>{const first=document.querySelector("#rrhhPage [data-rh]");if(first)first.focus({preventScroll:true});window.scrollTo(0,0)},0)}catch(e){console.error(e);alert("No se pudo abrir la calculadora de Recursos Humanos. Detalle: "+e.message)}}
 function copyText(id){navigator.clipboard.writeText($("#"+id).textContent);alert("Texto copiado")}
 function exportJSON(){let b=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="SIAPE_Informe_"+(state.meta.reportNumber||"SN")+"_"+(state.meta.reportYear||"SA")+"_"+(state.meta.prestador||"prestador")+".json";a.click()}
 function importJSON(e){let f=e.files[0];if(!f)return;let r=new FileReader();r.onload=()=>{try{state=JSON.parse(r.result);ensureState();save();renderAll();alert("Auditoría importada")}catch{alert("Archivo no válido")}};r.readAsText(f)}
@@ -1517,7 +1517,7 @@ function specialtyLabel(v){
 }
 function applySpecialtyVisibility(){
  const startBtn=document.getElementById('startAuditButton');
- if(startBtn){startBtn.textContent='Comenzar auditoría';startBtn.onclick=()=>showPage('auditPage',document.getElementById('auditNav'));}
+ if(startBtn){startBtn.textContent='Comenzar auditoría';startBtn.onclick=()=>showPage('iiPage',document.getElementById('iiNav'));}
 }
 function auditorAreaRoleLabel(){
  const role=String(currentSessionUser?.role||'auditor').toLowerCase();

@@ -1,4 +1,4 @@
-const CACHE='siape-v3436-ii-nivel-integrado';
+const CACHE='siape-v3438-menu-sin-duplicados';
 const ASSETS=['./','./index.html','./styles.css','./app.js','./dialisis-data.js','./dialisis.js','./dialisis-informe.js','./ii-nivel-data.js','./ii-nivel-source.js','./ii-nivel.js','./data.js','./imagenes-data.js','./imagenes.js','./laboratorio-v2.js','./lab-risk.js','./manifest.json','./firebase-config.js','./pami-logo.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k!==CACHE).map(k=>caches.delete(k))))));

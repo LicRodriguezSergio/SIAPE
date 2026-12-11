@@ -8,7 +8,7 @@ const II_SHARED=[
 let iiSharedContext=null;
 function iiOpenShared(n){const x=II_SHARED[n];if(!x)return;iiSharedContext=n;if(n===0&&typeof currentService!=='undefined')currentService='Enfermería';showPage(x.page,document.getElementById('iiNav'))}
 function iiSharedNavigation(id,btn){
- const current=II_SHARED[iiSharedContext];if(!current||!current.pages.includes(id)){iiSharedContext=null;return;}
+ let current=II_SHARED[iiSharedContext];if(!current||!current.pages.includes(id)){const n=II_SHARED.findIndex(x=>x.pages.includes(id));if(n<0){iiSharedContext=null;return;}iiSharedContext=n;current=II_SHARED[n];}
  const page=document.getElementById(id);if(!page)return;
  let b=page.querySelector('.ii-shared-return');if(!b){b=document.createElement('div');b.className='card no-print ii-shared-return';page.prepend(b);}
  b.innerHTML='<div class="toolbar"><button class="secondary" onclick="showPage(\'iiPage\',document.getElementById(\'iiNav\'))">← Volver a II Nivel</button><b>II NIVEL · '+esc(current.name)+'</b></div>';
