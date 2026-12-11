@@ -19,7 +19,7 @@ function diSetAuditor(i,field,value){
 }
 function diAuditorFields(i){
  const f=diState().fields;
- return '<div class="di-auditor no-print"><h3>Auditor responsable — '+esc(DI_AREAS[i])+'</h3><div class="di-auditor-grid"><label>Nombre y apellido del auditor<input autocomplete="name" value="'+esc(f['auditor_'+i]||'')+'" placeholder="Nombre y apellido" onchange="diSetAuditor('+i+',\'auditor\',this.value)"></label><label>Especialidad / profesión<input value="'+esc(f['especialidad_'+i]||'')+'" placeholder="Ej.: Lic. en Enfermería" onchange="diSetAuditor('+i+',\'especialidad\',this.value)"></label></div><small>Se incorpora automáticamente al cuadro Auditor por área del Informe Integral de Diálisis.</small></div>';
+ return '<div class="di-auditor no-print"><h3>Auditor responsable — '+esc(DI_AREAS[i])+'</h3><div class="di-auditor-grid"><label>Nombre y apellido del auditor<input autocomplete="name" value="'+esc(f['auditor_'+i]||'')+'" placeholder="Nombre y apellido" onchange="diSetAuditor('+i+',\'auditor\',this.value)"></label><label>Especialidad / profesión<input value="'+esc(f['especialidad_'+i]||'')+'" placeholder="Ej.: '+esc(DI_AREAS[i])+'" onchange="diSetAuditor('+i+',\'especialidad\',this.value)"></label></div><small>Se incorpora automáticamente al cuadro Auditor por área del Informe Integral de Diálisis.</small></div>';
 }
 function diAddAreaManual(i){diState().manual.push({a:i,text:'',section:''});save();renderDialisis()}
 function diRemoveAreaManual(i){if(!confirm('¿Eliminar este desvío manual?'))return;diState().manual.splice(i,1);save();renderDialisis()}
