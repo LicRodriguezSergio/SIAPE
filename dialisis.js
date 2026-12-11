@@ -52,6 +52,7 @@ function renderDialisis(){
  const navAreas=typeof DI_AREAS!=='undefined'?DI_AREAS:DIALISIS_GUIAS.map(g=>g.name);
  document.getElementById('dialisisAreas').innerHTML=navAreas.map((name,i)=>'<button aria-pressed="'+(i===dialisisArea)+'" class="'+(i===dialisisArea?'':'secondary')+'" onclick="dialisisArea='+i+';renderDialisis()">'+esc(name)+'</button>').join('');
  if(dialisisArea>=DIALISIS_GUIAS.length&&typeof diManualAreaHTML==='function'){el.innerHTML=diManualAreaHTML(dialisisArea);diUpdateCounter();return;}
+ if(dialisisArea===1&&typeof diMedicalHTML==='function'){el.innerHTML=diMedicalHTML();diUpdateCounter();return;}
  const guide=DIALISIS_GUIAS[dialisisArea],overrides=dialisisValues(),values=dialisisCalculate(guide,overrides);
  const notes=['Matriz con fórmulas originales.','Columnas de riesgo originales, sin fórmulas automáticas.','Matriz con fórmulas originales. Los totales sin fórmula mantienen carga manual.','Matriz con fórmulas originales; los valores fijos se conservan.','Guía de verificación original, sin matriz de riesgo.','Matriz con impactos originales; las columnas sin fórmula se completan manualmente.'];
  const layout=DIALISIS_LAYOUTS[dialisisArea],rows=dialisisVisibleRows(guide,overrides),catalog=typeof diCatalog==="function"?diCatalog():[];

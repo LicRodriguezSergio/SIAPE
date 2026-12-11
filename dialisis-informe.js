@@ -30,9 +30,80 @@ function diManualAreaHTML(a){
 function diSetItem(k,p,v){(diState().items[k] ||= {})[p]=v;save();diPreview();diUpdateCounter()}
 function diOptions(list,v){return list.map(x=>'<option value="'+esc(x)+'" '+(x===v?'selected':'')+'>'+esc(x||'Sin consignar')+'</option>').join('')}
 function diGroup(area,section,text){const t=(section+' '+text).toLowerCase();if(/bioseguridad|residu|insumos|efluente|agua|contamina|reproces/.test(t))return 4;if(/estructura|equipamiento|edilici|mantenimiento|electr|infraestructura/.test(t)||area==='Recursos físicos'||area==='Equipamiento médico')return 3;if(area==='Administración'||/recursos humanos|profesionaliza|habilita|seguro|legajo|terceriz/.test(t))return 2;if(/capacidad operativa|dotación|coordinación|turnos|organización/.test(t))return 1;return 0}
+/* Área médica: presentación narrativa y criticidad cualitativa sugerida.
+   Marco: Ley 22.853 arts. 3, 5, 10; Res. 2224/19 y anexos (directrices, agua y grilla).
+   Las categorías ALTO/MEDIO/BAJO son criterios internos de auditoría, no sanciones legales. */
+const DI_MED_GROUPS=[
+ {title:'Tratamiento del paciente',rows:[8,9,10,11,12]},
+ {title:'INCUCAI / SINTRA — acceso y seguimiento del trasplante',rows:[13,14,15,16,17]},
+ {title:'Cobertura médica',rows:[18]},
+ {title:'Calidad dialítica e indicadores',rows:[21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,43,44,45,46,48,49,50,51,52,53,54]},
+ {title:'Procesamiento de dializadores',rows:[58,61,62,63,64]},
+ {title:'Sistema de tratamiento del agua',rows:[67,68,69,70,71,72,73,74,75,76,77,78,79]},
+ {title:'Bioseguridad',rows:[82,83,84]},
+ {title:'Equipamiento',rows:[86]},
+ {title:'Recursos humanos',rows:[89,90]}
+];
+const DI_MED_LABELS={13:'Inscripción de los pacientes en el registro INCUCAI / SINTRA',14:'Lista de espera de trasplante renal — indicación de estudios pretrasplante',15:'Lista de espera de trasplante renal — pacientes en evaluación pretrasplante',16:'Lista de espera de trasplante renal — pacientes inscriptos',17:'Exclusión de lista de espera de trasplante renal',44:'Implantes vasculares — implantes transitorios < del 10%',46:'Índices nutricionales — urea mitad de semana: 1 a <1.7 g/l; V.R.: 80% de los pacientes',48:'Índices nutricionales — informe nutricional en historia clínica',50:'Variaciones del peso corporal — < del 5% fin de semana; V.R.: 80% de los pacientes',67:'Tratamiento para obtener agua conforme a la Resolución 2224/2019 (anexo de agua y líquido para diálisis).',74:'Controles y registros diarios de conductividad post ósmosis',75:'Registro complementario del recuento bacteriológico a la salida de ósmosis. El valor <30 UFC/ml de la guía anterior requiere validación; no constituye por sí solo el límite normativo de la Resolución 2224/2019.',79:'Responsable de validación del sistema de producción de agua y su calidad (nombre y apellido)'};
+const DI_MED_HIGH=new Set([10,11,12,18,29,34,39,40,41,43,44,51,52,62,63,64,67,68,69,70,71,72,73,74,75,77,78,82,83,84,86,89,90]);
+const DI_MED_LOW=new Set([21,22,23,24,25,26,27,28,30,31,32,45,46,49,50,53,54,58,61,76,79]);
+function diMedicalSeverity(r,status){
+ if(!['No cumple','Cumplimiento parcial','Desvío por puntaje'].includes(status))return '';
+ if(DI_MED_HIGH.has(r))return 'ALTO';
+ if(DI_MED_LOW.has(r))return status==='No cumple'?'MEDIO':'BAJO';
+ return status==='No cumple'?'ALTO':'MEDIO';
+}
+function diMedicalCatalog(){
+ const g=DIALISIS_GUIAS[1],s=diState(),old=state.dialisis?.[1]||{},rows=[];
+ for(const group of DI_MED_GROUPS)for(const r of group.rows){
+  const raw=g.rows[r-1]||[],label=DI_MED_LABELS[r]||raw.filter(c=>/^[ABC]/.test(c.a)&&String(c.v??'').trim()).map(c=>String(c.v).trim()).join(' — ');
+  const key='1:'+r,rec=s.items[key]||{},status=rec.status||'',oldSeverity=String(old['G'+r]||'').trim().toUpperCase(),suggested=diMedicalSeverity(r,status);
+  const severity=suggested?(Object.hasOwn(rec,'severity')&&DI_RISK.includes(rec.severity)?rec.severity:DI_RISK.includes(oldSeverity)&&oldSeverity?oldSeverity:suggested):'';
+  rows.push({key,a:1,r,first:'A'+r,area:'Área médica',section:group.title,label,status,severity,suggested,rec,group:rec.group!==undefined?Number(rec.group):diGroup('Área médica',group.title,label),risk:'',impactValue:'',scoreEntered:false,legacy:[old['D'+r],old['E'+r]].filter(v=>v!==undefined&&String(v).trim()!=='').join(' / ')});
+ }
+ // Retener cualquier observación o desvío previamente grabado en renglones de referencia de la versión anterior.
+ Object.entries(s.items).forEach(([key,rec])=>{
+  if(!key.startsWith('1:')||rows.some(x=>x.key===key)||!(rec.status||rec.text))return;
+  const r=Number(key.split(':')[1]),label=(g.rows[r-1]||[]).filter(c=>/^[ABC]/.test(c.a)&&String(c.v??'').trim()).map(c=>String(c.v).trim()).join(' — ')||'Ítem previo '+r;
+  rows.push({key,a:1,r,first:'A'+r,area:'Área médica',section:'Registros previos conservados',label,status:rec.status||'',severity:rec.severity||diMedicalSeverity(r,rec.status),suggested:diMedicalSeverity(r,rec.status),rec,group:rec.group!==undefined?Number(rec.group):diGroup('Área médica','',label),risk:'',impactValue:'',scoreEntered:false,legacy:''});
+ });
+ return rows;
+}
+function diMedicalSetResult(key,value){
+ const rec=diState().items[key]||{},r=Number(key.split(':')[1]);
+ // Un cambio de verificación recalcula la propuesta; una elección expresa del auditor se conserva.
+ rec.status=value;diState().items[key]=rec;save();diPreview();diUpdateCounter();
+ const node=document.getElementById('diMedSeverity_'+r),line=document.getElementById('diMedSuggested_'+r),x=diMedicalCatalog().find(x=>x.key===key);
+ if(node&&x){node.innerHTML=diOptions(DI_RISK,x.severity);node.disabled=!x.suggested}
+ if(line&&x)line.textContent=x.suggested?'Propuesta automática: '+x.suggested+' (editable).':'Sin criticidad de desvío para este resultado.';
+}
+function diMedResetSeverity(key){const r=diState().items[key];if(r){delete r.severity;save();diPreview();renderDialisis()}}
+function diMedicalIntro(){
+ const f=diState().fields,parts=[];
+ if(f.med_director)parts.push('Director/a médico/a nefrólogo/a: '+f.med_director);
+ if(f.med_mn)parts.push('Matrícula nacional: '+f.med_mn);
+ if(f.med_mp)parts.push('Matrícula provincial: '+f.med_mp+(f.med_jurisdiction?' ('+f.med_jurisdiction+')':''));
+ if(f.area_1)parts.push(f.area_1);
+ const rows=diMedicalCatalog();
+ for(const x of rows){const data=x.rec.medData??x.legacy,obs=x.rec.text?.trim(),dev=['No cumple','Cumplimiento parcial','Desvío por puntaje'].includes(x.status);if(data||(!dev&&obs))parts.push(x.label+': '+[data,!dev?obs:''].filter(Boolean).join(' — '));}
+ return parts;
+}
+function diMedicalHTML(){
+ const f=diState().fields,catalog=diMedicalCatalog();
+ const field=(k,label,placeholder='')=>'<label>'+esc(label)+'<input value="'+esc(f[k]||'')+'" placeholder="'+esc(placeholder)+'" onchange="diSetField(\''+k+'\',this.value)"></label>';
+ const row=x=>{
+  const key=x.key,sev=x.severity||'',suggest=x.suggested||'',count=x.r>=13&&x.r<=17;
+  return '<article class="di-med-item"><h4>'+esc(x.label)+'</h4><div class="di-med-check"><label>Resultado de la verificación<select onchange="diMedicalSetResult(\''+key+'\',this.value)">'+diOptions(x.status==='Desvío por puntaje'?[...DI_STATUS,'Desvío por puntaje']:DI_STATUS,x.status)+'</select></label><label>Criticidad sugerida / editable<select id="diMedSeverity_'+x.r+'" '+(!suggest?'disabled':'')+' onchange="diSetItem(\''+key+'\',\'severity\',this.value)">'+diOptions(DI_RISK,sev)+'</select><small id="diMedSuggested_'+x.r+'">'+esc(suggest?'Propuesta automática: '+suggest+' (editable).':'Sin criticidad de desvío para este resultado.')+'</small></label></div>'+ (count?'<label>Cantidad de pacientes / dato constatado<input value="'+esc(x.rec.medData??x.legacy??'')+'" placeholder="Cantidad o información verificada" onchange="diSetItem(\''+key+'\',\'medData\',this.value)"></label>':'')+(x.legacy&&!count?'<small>Datos previos conservados: '+esc(x.legacy)+'</small>':'')+'<label>Observaciones / hallazgo<textarea rows="4" onchange="diSetItem(\''+key+'\',\'text\',this.value)" placeholder="Describa libremente la información clínica, el hallazgo y su contexto.">'+esc(x.rec.text||'')+'</textarea></label></article>';
+ };
+ let groups=DI_MED_GROUPS.map(g=>'<section class="di-med-group"><h3>'+esc(g.title)+'</h3>'+catalog.filter(x=>g.rows.includes(x.r)).map(row).join('')+'</section>').join('');
+ const prev=catalog.filter(x=>x.section==='Registros previos conservados');if(prev.length)groups+='<section class="di-med-group"><h3>Registros previos conservados</h3>'+prev.map(row).join('')+'</section>';
+ const refs=DIALISIS_GUIAS[1].rows.slice(91).map(r=>r.filter(c=>String(c.v??'').trim()).map(c=>String(c.v).trim()).join(' | ')).filter(Boolean);
+ return '<h2>Área médica</h2>'+diAuditorFields(1)+'<div class="di-med-head"><h3>Dirección médica</h3><div class="di-med-fields">'+field('med_director','Director/a médico/a nefrólogo/a — nombre y apellido')+field('med_mn','Matrícula nacional (MN)','Número, si corresponde')+field('med_mp','Matrícula provincial (MP)','Número, si corresponde')+field('med_jurisdiction','Jurisdicción de la matrícula provincial','Provincia / jurisdicción')+'</div><small>Puede consignar matrícula nacional, provincial o ambas, según corresponda.</small></div><div class="di-med-head"><h3>Introducción / descripción del Área Médica</h3><label>Observaciones generales de la médica auditora<textarea rows="7" placeholder="Describa la organización asistencial, entrevista, población, procesos, fortalezas y demás observaciones..." onchange="diSetField(\'area_1\',this.value)">'+esc(f.area_1||'')+'</textarea></label><small>Este texto y los datos del director se trasladan automáticamente al inicio del apartado ÁREA MÉDICA del informe.</small></div><p class="di-med-norm">Marco de referencia: Ley 22.853 y Resolución 2224/2019. La criticidad es una propuesta técnica interna editable, no la clasificación de sanciones de la ley. Los indicadores y valores históricos de la guía deben verificarse contra la normativa y las condiciones aplicables. <a href="https://www.argentina.gob.ar/salud/calidadatencionmedica/directrices" target="_blank" rel="noopener">Consultar directrices oficiales</a>.</p>'+groups+'<details class="di-med-group"><summary>Referencias y valores originales de la guía (consulta; validar vigencia)</summary>'+refs.map(x=>'<p>'+esc(x)+'</p>').join('')+'</details>';
+}
 function diCatalog(){
  const rows=[];
  DIALISIS_GUIAS.forEach((g,a)=>{
+  if(a===1){rows.push(...diMedicalCatalog());return;}
   let section=''; const overrides=state.dialisis?.[a]||{},values=dialisisCalculate(g,overrides);
   g.rows.forEach(row=>{
    const labelCells=row.filter(c=>!c.e&&!c.f&&/^[ABC]/.test(c.a)&&String(c.v??'').trim());
@@ -145,7 +216,7 @@ function diAutomaticReportModel(){
  H('7. ANEXO TÉCNICO LEGAL');P('Referencias del modelo institucional. Su aplicabilidad y vigencia deben ser validadas por el auditor.');DI_LEGAL.forEach(([h,ls])=>{H(h,2);ls.forEach(P)});if(f.legal)P(f.legal);
  H('8. ANEXO TÉCNICO OPERATIVO - DESVÍOS POR ÁREA Y PROCESO');
  const sections=[['8.1. ADMINISTRACIÓN',[0]],['8.2. ÁREA MÉDICA Y ENFERMERÍA',[1,2]],['8.3. NUTRICIÓN',[3]],['8.4. PSICOLOGÍA',[5]],['8.5. TRABAJO SOCIAL',[6]],['8.6. EQUIPAMIENTO MÉDICO Y RECURSOS FÍSICOS',[7,4]]];
- sections.forEach(([h,areas],i)=>{H(h,2);let k=0;areas.forEach(a=>{H(DI_AREAS[a].toUpperCase(),3);if(f['area_'+a])P(f['area_'+a]);const list=findings.filter(x=>x.a===a);if(!list.length)P('Sin desvíos registrados al momento de la emisión.');let sect=null;list.forEach(x=>{if(x.section&&x.section!==sect){H(x.section,3);sect=x.section}P('8.'+(i+1)+'.'+(++k)+' '+x.text+(x.severity?' (Calificación: '+x.severity+')':'')+(x.rec.statusNote?' — '+x.rec.statusNote:''));})})});
+ sections.forEach(([h,areas],i)=>{H(h,2);let k=0;areas.forEach(a=>{H(DI_AREAS[a].toUpperCase(),3);if(a===1){diMedicalIntro().forEach(P)}else if(f['area_'+a])P(f['area_'+a]);const list=findings.filter(x=>x.a===a);if(!list.length)P('Sin desvíos registrados al momento de la emisión.');let sect=null;list.forEach(x=>{if(x.section&&x.section!==sect){H(x.section,3);sect=x.section}P('8.'+(i+1)+'.'+(++k)+' '+x.text+(x.severity?' (Calificación: '+x.severity+')':'')+(x.rec.statusNote?' — '+x.rec.statusNote:''));})})});
  H('8.7 ÍNDICES DE CALIDAD',2);T(['Área','Verificaciones registradas','Cumple','Parcial','No cumple / desvío','No aplica'],DI_AREAS.map((name,a)=>{let r=catalog.filter(x=>x.a===a);return [name,r.filter(x=>x.status&&x.status!=='No evaluado').length,r.filter(x=>x.status==='Cumple').length,r.filter(x=>x.status==='Cumplimiento parcial').length,r.filter(x=>['No cumple','Desvío por puntaje'].includes(x.status)).length,r.filter(x=>x.status==='No aplica').length]}));
  H('AUDITOR POR ÁREA',2);T(['AUDITOR','ÁREA'],DI_AREAS.map((a,i)=>[diAuditorLabel(i),a]));
  return out;
