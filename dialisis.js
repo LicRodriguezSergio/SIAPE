@@ -49,11 +49,13 @@ function dialisisVisibleRows(guide,overrides){
 }
 function renderDialisis(){
  const el=document.getElementById('dialisisContent');if(!el)return;
+ const navAreas=typeof DI_AREAS!=='undefined'?DI_AREAS:DIALISIS_GUIAS.map(g=>g.name);
+ document.getElementById('dialisisAreas').innerHTML=navAreas.map((name,i)=>'<button aria-pressed="'+(i===dialisisArea)+'" class="'+(i===dialisisArea?'':'secondary')+'" onclick="dialisisArea='+i+';renderDialisis()">'+esc(name)+'</button>').join('');
+ if(dialisisArea>=DIALISIS_GUIAS.length&&typeof diManualAreaHTML==='function'){el.innerHTML=diManualAreaHTML(dialisisArea);diUpdateCounter();return;}
  const guide=DIALISIS_GUIAS[dialisisArea],overrides=dialisisValues(),values=dialisisCalculate(guide,overrides);
- document.getElementById('dialisisAreas').innerHTML=DIALISIS_GUIAS.map((g,i)=>'<button aria-pressed="'+(i===dialisisArea)+'" class="'+(i===dialisisArea?'':'secondary')+'" onclick="dialisisArea='+i+';renderDialisis()">'+esc(g.name)+'</button>').join('');
  const notes=['Matriz con fórmulas originales.','Columnas de riesgo originales, sin fórmulas automáticas.','Matriz con fórmulas originales. Los totales sin fórmula mantienen carga manual.','Matriz con fórmulas originales; los valores fijos se conservan.','Guía de verificación original, sin matriz de riesgo.','Matriz con impactos originales; las columnas sin fórmula se completan manualmente.'];
  const layout=DIALISIS_LAYOUTS[dialisisArea],rows=dialisisVisibleRows(guide,overrides),catalog=typeof diCatalog==="function"?diCatalog():[];
- el.innerHTML='<h2>'+esc(guide.name)+'</h2><p>'+notes[dialisisArea]+'</p><div class="dial-scroll"><table class="dial-table dial-compact" style="--dial-min:'+layout.min+'px"><colgroup>'+layout.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><tbody>'+rows.map(row=>'<tr>'+row.map(c=>{
+ el.innerHTML='<h2>'+esc(guide.name)+'</h2>'+(typeof diAuditorFields==='function'?diAuditorFields(dialisisArea):'')+'<p>'+notes[dialisisArea]+'</p><div class="dial-scroll"><table class="dial-table dial-compact" style="--dial-min:'+layout.min+'px"><colgroup>'+layout.widths.map(w=>'<col style="width:'+w+'%">').join('')+'</colgroup><tbody>'+rows.map(row=>'<tr>'+row.map(c=>{
  const v=values[c.a],color=dialisisColor(guide,values,c.a)||c.bg||'',style=(color?'background:'+color+';':'')+(c.fg?'color:'+c.fg+';':'')+(c.b?'font-weight:bold;':'');
  let content=c.e?'<input aria-label="'+esc(guide.name+' '+c.a)+'" data-dial-cell="'+c.a+'" value="'+esc(v)+'">':'<span '+(c.f?'data-dial-result="'+c.a+'" title="'+esc(c.v)+'"':'')+'>'+esc(v)+'</span>';
  if(typeof diInlineHTML==='function')content+=diInlineHTML(dialisisArea,c,catalog);
