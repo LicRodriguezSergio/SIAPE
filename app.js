@@ -1018,6 +1018,7 @@ function renderAll(){
 }
 function renderPageOnDemand(id){
  if(id==='auditPage')renderAudit();
+ else if(id==='legalPage')renderLegal();
  else if(id==='iiPage')renderIINivel();
  else if(id==='dialisisPage')renderDialisis();
  else if(id==='dialisisReportPage')renderDialisisReport();

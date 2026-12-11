@@ -11,7 +11,7 @@ function iiSharedNavigation(id,btn){
  let current=II_SHARED[iiSharedContext];if(!current||!current.pages.includes(id)){const n=II_SHARED.findIndex(x=>x.pages.includes(id));if(n<0){iiSharedContext=null;return;}iiSharedContext=n;current=II_SHARED[n];}
  const page=document.getElementById(id);if(!page)return;
  let b=page.querySelector('.ii-shared-return');if(!b){b=document.createElement('div');b.className='card no-print ii-shared-return';page.prepend(b);}
- b.innerHTML='<div class="toolbar"><button class="secondary" onclick="showPage(\'iiPage\',document.getElementById(\'iiNav\'))">← Volver a II Nivel</button><b>II NIVEL · '+esc(current.name)+'</b></div>';
+ b.innerHTML='<div class="toolbar"><button class="secondary" onclick="showPage(\'iiPage\',document.getElementById(\'iiNav\'))">← Volver a II Nivel</button><b>II NIVEL · '+esc(current.name)+'</b><button class="secondary" onclick="legalOpen(II_SHARED['+iiSharedContext+'].name,\''+id+'\')">Normativa del área</button></div>';
  document.querySelectorAll('.navbtn').forEach(x=>x.classList.remove('active'));document.getElementById('iiNav')?.classList.add('active');
 }
 function iiDirectSharedExit(){iiSharedContext=null;document.querySelectorAll('.ii-shared-return').forEach(x=>x.remove())}

@@ -192,7 +192,7 @@ const DI_FIELDS=[
 ];
 const DI_LEGAL=[
  ['7.1 Leyes nacionales',['Ley N° 22.853 – Ley de Diálisis.','Ley N° 27.447 – Trasplante de órganos, tejidos y células.','Ley N° 26.529 – Derechos del Paciente.','Ley N° 24.004 – Ejercicio de la Enfermería.','Ley N° 27.712 – Formación de Calidad y Desarrollo Profesional de los Enfermeros.','Ley N° 27.797 – Seguridad del paciente.']],
- ['7.2 Resoluciones y disposiciones ministeriales y de organismos de control',['Resolución MS N° 2224/19 – Directrices de Organización y Funcionamiento para Centros, Servicios y Unidades de Diálisis.','Resolución N° 1348/2023 – Programa Nacional de Abordaje Integral de Enfermedades Renales.','Resolución N° 2013/2023 – Programa ERCA.','Resolución MS N° 194/95 – Dotación de personal de enfermería.']],
+ ['7.2 Resoluciones y disposiciones ministeriales y de organismos de control',['Resolución MS N° 2224/19 – Directrices de Organización y Funcionamiento para Centros, Servicios y Unidades de Diálisis.','Resolución N° 1348/2023 – Programa Nacional de Abordaje Integral de Enfermedades Renales.','Resolución N° 2013/2023 – Programa ERCA.','Resolución MS N° 938/2023 – Gestión de enfermería y cuidados progresivos; deroga Res. 194/1995. Verificar adhesión y aplicabilidad jurisdiccional.']],
  ['7.3 Resoluciones y disposiciones INSSJP',['Resolución INSSJP N° 514/02 – Normas de Detección Precoz de Patología Renal.','Resolución INSSJP N° 968/17 – Módulo de diálisis del INSSJP.']]
 ];
 function diParseRows(v,n){return String(v||'').split('\n').filter(x=>x.trim()).map(x=>{const cells=x.split('|').map(x=>x.trim());return Array.from({length:n},(_,i)=>cells[i]||'')})}
