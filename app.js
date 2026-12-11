@@ -1000,6 +1000,7 @@ function renderReport(){
    body+=`<section class="report-section"><h1>${sectionNum++}. ÁREA IMÁGENES</h1><p class="small">Comprende Diagnóstico por Imágenes Ambulatorio, Diagnóstico por Imágenes de II Nivel, Medicina Nuclear y Terapia Radiante, según las guías efectivamente evaluadas.</p>${compactInterviewBlock('images')}</section>`;
    if(hasImages)body+=integralServiceBlock('Imágenes',`${sectionNum-1}.1`);
  }
+ if(typeof iiGeneralSections==='function'&&state.iiNivel){const extra=iiGeneralSections(sectionNum);body+=extra.html;areas.push(...extra.names);}
  if(!body)body='<section class="report-section"><h1>2. ÁREAS AUDITADAS</h1><p>No hay requisitos efectivamente evaluados ni entrevistas cargadas para incorporar al informe.</p></section>';
  const host=document.getElementById('reportContent');if(!host)return;
  host.innerHTML=`<div class="report">
@@ -1017,6 +1018,7 @@ function renderAll(){
 }
 function renderPageOnDemand(id){
  if(id==='auditPage')renderAudit();
+ else if(id==='iiPage')renderIINivel();
  else if(id==='dialisisPage')renderDialisis();
  else if(id==='dialisisReportPage')renderDialisisReport();
  else if(id==='imgPage')renderImgAudit();
@@ -1047,7 +1049,7 @@ function renderPageOnDemand(id){
  else if(id==='followupPage')renderFollowupModule();
 }
 function refreshVisiblePage(){const id=document.querySelector('.page.active')?.id||'startPage';renderPageOnDemand(id);}
-function showPage(id,btn){const page=$("#"+id);if(!page){alert("No se pudo abrir la pantalla solicitada: "+id);return} $$(".page").forEach(x=>x.classList.remove("active"));page.classList.add("active");$$(".navbtn").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");renderPageOnDemand(id);if(id==="aiPage")updateAIConnection();window.scrollTo({top:0,left:0,behavior:"auto"})}
+function showPage(id,btn){const page=$("#"+id);if(!page){alert("No se pudo abrir la pantalla solicitada: "+id);return} $$(".page").forEach(x=>x.classList.remove("active"));page.classList.add("active");$$(".navbtn").forEach(x=>x.classList.remove("active"));if(btn)btn.classList.add("active");renderPageOnDemand(id);if(typeof iiSharedNavigation==="function")iiSharedNavigation(id,btn);if(id==="aiPage")updateAIConnection();window.scrollTo({top:0,left:0,behavior:"auto"})}
 function openRHCalculator(){try{const btn=document.getElementById('auditNav');showPage("rrhhPage",btn||null);setTimeout(()=>{const first=document.querySelector("#rrhhPage [data-rh]");if(first)first.focus({preventScroll:true});window.scrollTo(0,0)},0)}catch(e){console.error(e);alert("No se pudo abrir la calculadora de Recursos Humanos. Detalle: "+e.message)}}
 function copyText(id){navigator.clipboard.writeText($("#"+id).textContent);alert("Texto copiado")}
 function exportJSON(){let b=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="SIAPE_Informe_"+(state.meta.reportNumber||"SN")+"_"+(state.meta.reportYear||"SA")+"_"+(state.meta.prestador||"prestador")+".json";a.click()}
