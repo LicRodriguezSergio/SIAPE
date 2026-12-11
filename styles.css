@@ -192,3 +192,5 @@ body:not(.locked) main,body:not(.locked) header{animation:siapeEnter .5s ease bo
 .ii-page-footer button:disabled{opacity:.45;cursor:not-allowed}
 #iiGuidePageHeading{scroll-margin-top:16px}
 @media(max-width:420px){.ii-page-footer{gap:6px;padding:10px}.ii-page-footer button{min-width:0;padding:9px 10px;font-size:13px}.ii-page-footer strong{font-size:13px}}
+
+.di-risk-crítico{background:#a61c24;color:#fff;font-weight:700}

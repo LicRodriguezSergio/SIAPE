@@ -2,7 +2,21 @@
 const DI_AREAS=['Administración','Área médica','Enfermería','Nutrición','Recursos físicos','Psicología','Trabajo Social','Equipamiento médico'];
 const DI_GROUPS=['5.1.1 MATRIZ DE RIESGO ASOCIADA A REGISTROS DE ATENCIÓN','5.2. MATRIZ DE RIESGO ASOCIADA A LA CAPACIDAD OPERATIVA ASISTENCIAL','5.2.1 MATRIZ DE RIESGO ASOCIADA A DOCUMENTACIÓN RESPALDATORIA HABILITANTE, SEGUROS, SERVICIOS TERCERIZADOS Y RECURSOS HUMANOS','5.3. MATRIZ DE RIESGO ASOCIADA A ESTRUCTURA Y EQUIPAMIENTO','5.4. MATRIZ DE RIESGO ASOCIADA A MATERIALES Y BIOSEGURIDAD'];
 const DI_STATUS=['','Cumple','Cumplimiento parcial','No cumple','No aplica','No evaluado'];
-const DI_RISK=['','ALTO','MEDIO','BAJO'];
+const DI_RISK=['','BAJO','MEDIO','ALTO','CRÍTICO'];
+// Presentación del informe: no modifica los valores de las matrices.
+function reportCriticidad(value){
+ const v=String(value??'').trim().toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const match=v.match(/^(?:BAJO|MEDIO|MODERADO|ALTO|CRITICO)?\s*(?:[·–—:-]\s*)?([0-5])(?:\s*\/\s*5)?$/);
+ if(match){const n=Number(match[1]);return n===5?'CRÍTICO':n===4?'ALTO':n===3?'MEDIO':'BAJO'}
+ if(v==='CRITICO')return 'CRÍTICO';if(v==='ALTO')return 'ALTO';if(v==='MEDIO'||v==='MODERADO')return 'MEDIO';if(v==='BAJO')return 'BAJO';return 'Sin calificar';
+}
+function reportQualitativeModel(model){
+ return model.map(b=>{
+  if(b.kind==='table'){const cols=b.headers.map(h=>/^(calificaci[oó]n|criticidad)$/i.test(String(h).trim()));return {...b,rows:b.rows.map(row=>row.map((v,i)=>cols[i]?reportCriticidad(v):v))}}
+  if(b.kind==='p')return {...b,text:String(b.text??'').replace(/((?:calificaci[oó]n|criticidad)\s*:?\s*)((?:(?:BAJO|MEDIO|MODERADO|ALTO|CR[IÍ]TICO)\s*[·–—:-]\s*)?[0-5]\s*\/\s*5)(?!\d)/gi,(_,prefix,v)=>prefix+reportCriticidad(v))};
+  return b;
+ });
+}
 function diState(){const s=state.dialisisInforme ||= {};s.fields ||= {};s.items ||= {};s.manual ||= [];return s}
 function diSetField(k,v){diState().fields[k]=v;save();diPreview()}
 /* Identificación por especialidad, guardada dentro de la auditoría actual. */
@@ -176,11 +190,11 @@ function diTechnicalSuggestion(observation,requirement,group){
 function diFindings(){
  const list=diCatalog().filter(x=>['No cumple','Cumplimiento parcial','Desvío por puntaje'].includes(x.status)).map(x=>{
  const observation=x.rec.text?.trim()||'',suggestion=diTechnicalSuggestion(observation,x.label,x.group);
- return {...x,text:observation||'Observación pendiente de consignar — requisito: '+x.label,inExecutive:x.rec.executive!==undefined?x.rec.executive:x.severity==='ALTO',type:x.rec.type??suggestion.type,impact:x.rec.impact??suggestion.impact};
+ return {...x,text:observation||'Observación pendiente de consignar — requisito: '+x.label,inExecutive:x.rec.executive!==undefined?x.rec.executive:['ALTO','CRÍTICO'].includes(x.severity),type:x.rec.type??suggestion.type,impact:x.rec.impact??suggestion.impact};
  });
  diState().manual.forEach((m,i)=>{if(m.text?.trim()){
  const group=m.group===undefined?diGroup(DI_AREAS[m.a],m.section||'',m.text):Number(m.group),suggestion=diTechnicalSuggestion(m.text,m.section,group);
- list.push({key:'manual:'+i,a:Number(m.a),area:DI_AREAS[m.a],section:m.section||'',label:m.text,status:'Desvío documentado',severity:m.severity||'',risk:'',text:m.text,group,inExecutive:m.executive!==undefined?m.executive:m.severity==='ALTO',type:m.type??suggestion.type,impact:m.impact??suggestion.impact,rec:m});
+ list.push({key:'manual:'+i,a:Number(m.a),area:DI_AREAS[m.a],section:m.section||'',label:m.text,status:'Desvío documentado',severity:m.severity||'',risk:'',text:m.text,group,inExecutive:m.executive!==undefined?m.executive:['ALTO','CRÍTICO'].includes(m.severity),type:m.type??suggestion.type,impact:m.impact??suggestion.impact,rec:m});
  }});
  return list;
 }
@@ -207,23 +221,23 @@ function diAutomaticReportModel(){
  P('Prestadores del mismo nivel en el ámbito de la UGL:');T(['HD','Calle','Puerta','Código postal','Teléfono','Email','Modalidad'],diParseRows(f.ecosistema,7));
  H('1.4 Descripción',2);P(V(f.descripcion));P('Días y horarios de atención con cantidad de pacientes por turno:');
  const turns=diParseRows(f.turnos,4).map(r=>[...r,r[2]!==''&&r[3]!==''&&Number.isFinite(Number(r[2]))&&Number.isFinite(Number(r[3]))?Number(r[2])+Number(r[3]):'']);T(['Días','Horario','Afiliados PAMI','Otros pacientes','Total'],turns);
- H('2. RESUMEN EJECUTIVO');P('Al momento de emitir este borrador se registran '+findings.length+' desvíos, de los cuales '+findings.filter(x=>x.inExecutive).length+' fueron seleccionados para el análisis sistémico ejecutivo. '+findings.filter(x=>x.severity==='ALTO').length+' presentan calificación ALTO consignada.');if(!findings.length)P('La ausencia de desvíos registrados no implica cumplimiento ni auditoría finalizada.');if(f.resumen)P(f.resumen);
+ H('2. RESUMEN EJECUTIVO');P('Al momento de emitir este borrador se registran '+findings.length+' desvíos, de los cuales '+findings.filter(x=>x.inExecutive).length+' fueron seleccionados para el análisis sistémico ejecutivo. '+findings.filter(x=>['ALTO','CRÍTICO'].includes(x.severity)).length+' presentan calificación ALTO o CRÍTICO consignada.');if(!findings.length)P('La ausencia de desvíos registrados no implica cumplimiento ni auditoría finalizada.');if(f.resumen)P(f.resumen);
  H('3. OBJETO DE LA AUDITORÍA');P(f.objeto||'Valorar la prestación integral del afiliado en tratamiento dialítico, considerando los procesos asistenciales, administrativos y operativos relevados mediante las guías aplicadas.');
  H('4. ALCANCE');P(f.alcance||'Áreas con verificaciones registradas: '+(DI_AREAS.filter((_,i)=>catalog.some(x=>x.a===i&&(x.status||x.scoreEntered))||findings.some(x=>x.a===i)).join(', ')||'Pendiente de carga')+'.');H('4.1 Limitaciones al alcance',2);P(V(f.limitaciones));
  H('5. ANÁLISIS SISTÉMICO');H('5.1 FUNCIONALIDAD Y TRAZABILIDAD',2);if(f.sistemico)P(f.sistemico);
- DI_GROUPS.forEach((g,i)=>{H(g,2);T(['Observación (Hallazgo)','Riesgo Sistémico / Tipo','Impacto','Calificación'],findings.filter(x=>x.inExecutive&&x.group===i).map(x=>[x.text,x.type||'Pendiente',x.impact||'Pendiente',x.severity||'Sin calificar']))});
+ DI_GROUPS.forEach((g,i)=>{H(g,2);T(['Observación (Hallazgo)','Riesgo Sistémico / Tipo','Impacto','Calificación'],findings.filter(x=>x.inExecutive&&x.group===i).map(x=>[x.text,x.type||'Pendiente',x.impact||'Pendiente',reportCriticidad(x.severity)]))});
  H('6. CONCLUSIONES');P(V(f.conclusiones));
  H('7. ANEXO TÉCNICO LEGAL');P('Referencias del modelo institucional. Su aplicabilidad y vigencia deben ser validadas por el auditor.');DI_LEGAL.forEach(([h,ls])=>{H(h,2);ls.forEach(P)});if(f.legal)P(f.legal);
  H('8. ANEXO TÉCNICO OPERATIVO - DESVÍOS POR ÁREA Y PROCESO');
  const sections=[['8.1. ADMINISTRACIÓN',[0]],['8.2. ÁREA MÉDICA Y ENFERMERÍA',[1,2]],['8.3. NUTRICIÓN',[3]],['8.4. PSICOLOGÍA',[5]],['8.5. TRABAJO SOCIAL',[6]],['8.6. EQUIPAMIENTO MÉDICO Y RECURSOS FÍSICOS',[7,4]]];
- sections.forEach(([h,areas],i)=>{H(h,2);let k=0;areas.forEach(a=>{H(DI_AREAS[a].toUpperCase(),3);if(a===1){diMedicalIntro().forEach(P)}else if(f['area_'+a])P(f['area_'+a]);const list=findings.filter(x=>x.a===a);if(!list.length)P('Sin desvíos registrados al momento de la emisión.');let sect=null;list.forEach(x=>{if(x.section&&x.section!==sect){H(x.section,3);sect=x.section}P('8.'+(i+1)+'.'+(++k)+' '+x.text+(x.severity?' (Calificación: '+x.severity+')':'')+(x.rec.statusNote?' — '+x.rec.statusNote:''));P('Riesgo sistémico: '+x.type+'\nImpacto potencial: '+x.impact+'\nJustificación técnica: '+(x.rec.why??('El requisito contribuye a garantizar el control y la seguridad del proceso dialítico: '+x.label)));})})});
+ sections.forEach(([h,areas],i)=>{H(h,2);let k=0;areas.forEach(a=>{H(DI_AREAS[a].toUpperCase(),3);if(a===1){diMedicalIntro().forEach(P)}else if(f['area_'+a])P(f['area_'+a]);const list=findings.filter(x=>x.a===a);if(!list.length)P('Sin desvíos registrados al momento de la emisión.');let sect=null;list.forEach(x=>{if(x.section&&x.section!==sect){H(x.section,3);sect=x.section}P('8.'+(i+1)+'.'+(++k)+' '+x.text+(x.severity?' (Calificación: '+reportCriticidad(x.severity)+')':'')+(x.rec.statusNote?' — '+x.rec.statusNote:''));P('Riesgo sistémico: '+x.type+'\nImpacto potencial: '+x.impact+'\nJustificación técnica: '+(x.rec.why??('El requisito contribuye a garantizar el control y la seguridad del proceso dialítico: '+x.label)));})})});
  H('8.7 ÍNDICES DE CALIDAD',2);T(['Área','Verificaciones registradas','Cumple','Parcial','No cumple / desvío','No aplica'],DI_AREAS.map((name,a)=>{let r=catalog.filter(x=>x.a===a);return [name,r.filter(x=>x.status&&x.status!=='No evaluado').length,r.filter(x=>x.status==='Cumple').length,r.filter(x=>x.status==='Cumplimiento parcial').length,r.filter(x=>['No cumple','Desvío por puntaje'].includes(x.status)).length,r.filter(x=>x.status==='No aplica').length]}));
  H('AUDITOR POR ÁREA',2);T(['AUDITOR','ÁREA'],DI_AREAS.map((a,i)=>[diAuditorLabel(i),a]));
  return out;
 }
 /* Dos versiones independientes: generación automática y borrador editable del auditor. */
 function diCloneModel(model){return JSON.parse(JSON.stringify(model))}
-function diReportModel(){const s=diState();return s.mode==='manual'&&Array.isArray(s.manualReport)?s.manualReport:diAutomaticReportModel()}
+function diReportModel(){const s=diState();return reportQualitativeModel(s.mode==='manual'&&Array.isArray(s.manualReport)?s.manualReport:diAutomaticReportModel())}
 function diSetMode(mode){
  const s=diState();
  if(mode==='manual'&&!Array.isArray(s.manualReport))s.manualReport=diCloneModel(diAutomaticReportModel());
