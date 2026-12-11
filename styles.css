@@ -184,3 +184,11 @@ body:not(.locked) main,body:not(.locked) header{animation:siapeEnter .5s ease bo
 .legal-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:16px 0}.legal-record{border-top:1px solid #d2dfe6;padding:12px 0}.legal-record h4{margin:6px 0;color:#123d5a}.legal-record p{margin:5px 0}.legal-tag{display:inline-block;border-radius:5px;padding:4px 7px;margin-left:6px;font-size:12px;font-weight:600}.legal-tag.success{background:#d9f1e1;color:#164b2a}.legal-tag.warning{background:#fff1ca;color:#704800}.legal-tag.danger{background:#f9d7d7;color:#8b2121}#legalPage .toolbar{flex-wrap:wrap}#legalPage label input,#legalPage label select{margin-top:4px}
 
 .legal-coverage th,.legal-coverage td{padding:5px;font-size:12px;text-align:center;white-space:nowrap}.legal-coverage th:first-child{position:sticky;left:0;background:#eef5f8;z-index:1;text-align:left}.legal-coverage thead th{position:sticky;top:0;background:#eef5f8;z-index:2}.legal-coverage thead th:first-child{z-index:3}
+
+/* Navegación inferior de las guías II Nivel */
+.ii-page-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 24px}
+.ii-page-footer strong{color:var(--blue);text-align:center;flex:1;white-space:nowrap}
+.ii-page-footer button{min-height:44px;min-width:110px}
+.ii-page-footer button:disabled{opacity:.45;cursor:not-allowed}
+#iiGuidePageHeading{scroll-margin-top:16px}
+@media(max-width:420px){.ii-page-footer{gap:6px;padding:10px}.ii-page-footer button{min-width:0;padding:9px 10px;font-size:13px}.ii-page-footer strong{font-size:13px}}

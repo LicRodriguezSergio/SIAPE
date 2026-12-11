@@ -53,6 +53,21 @@ function iiSetPage(k,v){iiPageState()[k]=v;save()}
 function iiSetView(v){iiView=v;renderIINivel()}
 function iiSetAreaView(a){iiArea=a;iiPage=1;iiView='guia';iiFilter='';renderIINivel()}
 function iiSetPageView(p){iiPage=p;iiFilter='';renderIINivel()}
+// Navegación al pie: usa el mismo estado y renderizado que el selector superior.
+function iiPageStep(delta){
+ const pages=II_LEVEL_GUIDES[iiArea].pages;
+ const index=pages.findIndex(x=>x.number===iiPage);
+ const target=pages[index+delta];
+ if(index<0||!target)return;
+ iiSetPageView(target.number);
+ const heading=document.getElementById('iiGuidePageHeading');
+ if(heading){heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}
+}
+function iiPageFooter(g,p){
+ const i=g.pages.findIndex(x=>x.number===p.number),n=g.pages.length;
+ return '<nav class="card no-print ii-page-footer" aria-label="Navegación de páginas de la guía"><button type="button" class="secondary" onclick="iiPageStep(-1)" '+(i<=0?'disabled':'')+'>← Anterior</button><strong aria-live="polite">Página '+(i+1)+' / '+n+'</strong><button type="button" onclick="iiPageStep(1)" '+(i>=n-1?'disabled':'')+'>Siguiente →</button></nav>';
+}
+
 function iiRestore(id){const a=iiAnswer(id);for(const k of ['score','type','impact','recommendation','finding','deadline'])delete a[k];save();renderIINivel()}
 function iiAddItem(){const id='II-MAN-'+Date.now()+'-'+Math.random().toString(36).slice(2,6);iiState().added.push({id,area:iiArea,page:iiPage,code:'',label:'Requisito adicional: completar desde la guía original',section:'Complementario'});save();renderIINivel()}
 function iiKpis(){const e=document.getElementById('iiKpis');if(!e)return;const s=iiStats(iiItems());e.innerHTML=[['Requisitos',s.total],['Evaluados',s.evaluated],['Desvíos',s.dev],['Altos / críticos',s.high],['Cumplimiento',s.compliance==null?'—':s.compliance.toFixed(1)+' %'],['IIRS',s.iirs==null?'—':s.iirs.toFixed(2)]].map(([k,v])=>'<div class="kpi"><span>'+esc(k)+'</span><b>'+esc(v)+'</b></div>').join('')}
@@ -107,7 +122,7 @@ function renderIINivel(){
  if(iiView==='informe'){host.innerHTML=iiReportHTML();iiRenderPreview();return;}
  if(iiView==='desvios'){host.innerHTML=iiDevHTML();return;}
  const items=iiItems(iiArea,p.number).filter(x=>!iiFilter||(iiItem(x).label+' '+iiItem(x).code+' '+iiItem(x).section).toLowerCase().includes(iiFilter.toLowerCase()));
- host.innerHTML=iiIdentity()+'<div class="card"><h3>'+esc(g.name)+' · Guía II Nivel</h3><p>'+esc(g.ref)+' · '+g.pages.length+' páginas. Transcripción inicial de imágenes: verificar cada requisito y código contra la fuente original.</p><div class="toolbar"><label>Página de la guía <select onchange="iiSetPageView(Number(this.value))">'+g.pages.map(x=>'<option value="'+x.number+'" '+(p.number===x.number?'selected':'')+'>Página '+x.number+' / '+g.pages.length+'</option>').join('')+'</select></label><label>Filtrar esta página<input value="'+esc(iiFilter)+'" placeholder="Buscar requisito" onchange="iiFilter=this.value;renderIINivel()"></label><button class="secondary" onclick="iiAddItem()">Agregar requisito omitido</button></div>'+iiSourceHTML(g,p)+'</div>'+iiPageFields(g,p)+items.map(iiCard).join('')+(items.length?'':'<div class="notice">Página descriptiva o sin requisitos detectados. Consulte la fuente y registre sus datos o agregue requisitos manualmente.</div>');
+ host.innerHTML=iiIdentity()+'<div class="card"><h3 id="iiGuidePageHeading" tabindex="-1">'+esc(g.name)+' · Guía II Nivel</h3><p>'+esc(g.ref)+' · '+g.pages.length+' páginas. Transcripción inicial de imágenes: verificar cada requisito y código contra la fuente original.</p><div class="toolbar"><label>Página de la guía <select onchange="iiSetPageView(Number(this.value))">'+g.pages.map(x=>'<option value="'+x.number+'" '+(p.number===x.number?'selected':'')+'>Página '+x.number+' / '+g.pages.length+'</option>').join('')+'</select></label><label>Filtrar esta página<input value="'+esc(iiFilter)+'" placeholder="Buscar requisito" onchange="iiFilter=this.value;renderIINivel()"></label><button class="secondary" onclick="iiAddItem()">Agregar requisito omitido</button></div>'+iiSourceHTML(g,p)+'</div>'+iiPageFields(g,p)+items.map(iiCard).join('')+(items.length?'':'<div class="notice">Página descriptiva o sin requisitos detectados. Consulte la fuente y registre sus datos o agregue requisitos manualmente.</div>')+iiPageFooter(g,p);
  iiBindSources();if(typeof refreshVisiblePhotoCounts==='function')refreshVisiblePhotoCounts();
 }
 function iiGeneralSections(start){
